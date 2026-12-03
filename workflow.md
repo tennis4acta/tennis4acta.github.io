@@ -741,3 +741,20 @@
 
 - 在 `E:\xin\github\tennis-tournament-skills` 执行 `npm install` 与 `npm test`（`tests/run-all.test.js` 4 大组测试全部通过）：校验 `plugin.json`、`SKILL.md` frontmatter、CSS 零特异性兜底、文档相对链接，并在全新空白临时 Jekyll 目录完成 **0→1 端到端闭环验证**（`bootstrap_site` → 双项目抽签 → Excel 草案生成与 `--sync-workbook` 导入绑定 → 球场管理生成与核验 → 模拟 GitHub API 跨项目球场占用拦截、录比分原子释放球场、赛程完赛比分同步及小组完赛后淘汰赛半决赛自动进入可派场队列）。
 - 本地已初始化 `git init -b main`；按用户确认的停止位置，尚未创建或推送远端 GitHub 仓库，也未实际运行 `npx skills add` 联网安装或真实 Jekyll 渲染验证。
+
+## 2026-12-03：主页改为 2026 大奖赛报道，备份赛前主页，更新历届成绩
+
+### 需求与设计决定
+
+- 按用户要求将赛前主页备份到 [backup/2026/index.md](backup/2026/index.md)（`/backup/2026/`）：沿用 `home` 布局，`_layouts/home.html` 与 `_data/tournament.yml` 不改，页面内容与原主页一致。注意：明年修改 `tournament.yml` 或 `home.html` 时该备份也会随之变化，如需永久冻结请先另存静态快照。
+- [index.md](index.md) 改用 `page` 布局，内容取自 `docs/2026/报道2026-定稿.doc`（标题“紫色的季节，网球人的盛宴”，文：善龙），正文按定稿保留原文，图片按文档中的位置插入，各项目名次照片在图注之前。
+- 报道图片从文档原图提取，存放于 [history/2026/report/](history/2026/report/)，便于明年移入 `history/2026/index.md`；超宽横幅缩至 1600px、组委会合影缩至 1200px，其余保持原尺寸。
+- 2026 赛前页面中的 `/#rules` 参赛规程链接（[registration.md](2026/registration.md)、[singles_1115.md](2026/singles_1115.md)、[doubles_1122.md](2026/doubles_1122.md)）改指 `/backup/2026/#rules`。
+- [history/all_results.md](history/all_results.md) 改用 `docs/2026/history` 的 6 张新成绩图（存放于 [img/results/2026/](img/results/2026/)），新增“女子省际赛”一节；旧图保留未删，混双赛部分不变。同时修正放大链接与缩略图不一致及重复 `alt` 属性。
+- [README.md](README.md) 补充主页赛后用法与 `backup/<year>/` 约定。
+
+### 验证与未验证事项
+
+- 使用本机 Word 导出文档文字和原图（MinerU 未安装）；以 XML 中图片与文字的顺序核对图片位置，并抽查图片内容。
+- 用 liquidjs 渲染新主页、备份页、成绩页及 3 个 2026 页面，无 Liquid 错误；全部引用图片路径均存在；`git diff --check` 通过。
+- 在 WSL Ubuntu 用 apt 安装的 Jekyll 4.4.1（`JEKYLL_NO_BUNDLER_REQUIRE=true`，未使用仓库 Gemfile 的 github-pages）完成本地构建预览：新主页 18 张图片均正常加载。Docker Hub 镜像下载被网络拦截（403）。未提交或推送 Git。

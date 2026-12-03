@@ -15,7 +15,8 @@ Edit `_data/tournament.yml` only: title, dates, venue, fees, categories, registr
 
 ## Layout
 
-- `index.md` - home page (layout `home`); anything written in its body appears as an "announcements" section
+- `index.md` - home page. Before/during the tournament use layout `home` (anything written in its body appears as an "announcements" section); after the tournament it holds the event report (layout `page`)
+- `backup/<year>/` - the pre-tournament home page of that year, kept at `/backup/<year>/` (layout `home`); e.g. `/backup/2026/`
 - `20xx/` - per-year schedules, draws, ticket pages (keep the URLs)
 - `_posts/` - events listed under `/others/` (cards with the first image and an excerpt)
 - `history/` - past reports; add a report and one line in `_data/history.yml` and it shows on `/history/` (filterable)

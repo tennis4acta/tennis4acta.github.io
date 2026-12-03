@@ -11,7 +11,7 @@ permalink: /2026/1115/
 
 地址：{{ t.venue.address }}。
 
-[参赛规程]({{ '/#rules' | relative_url }}) · [双打赛程]({{ t.days[1].url | relative_url }})
+[参赛规程]({{ '/backup/2026/#rules' | relative_url }}) · [双打赛程]({{ t.days[1].url | relative_url }})
 
 ## 赛程表
 
