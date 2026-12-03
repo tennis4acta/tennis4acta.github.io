@@ -1,6 +1,6 @@
 # 实时记分板：设计、使用与维护记录
 
-最后更新：2026-11-21。
+最后更新：2026-11-22。
 
 本文是 ACTC 实时记分板的统一技术与使用记录。修改记分板实现、赛事配置约定、操作流程或测试方式时，必须在同一次变更中同步更新本文。公开使用指南为 [howto.md](../score_board/howto.md)；旧设计与早期开发记录见 [score_system.md](../score_board/score_system.md)。本文所在的 `ai_tools` 目录不发布到 Jekyll 网站。
 
@@ -23,14 +23,16 @@
 | [js/tournament.js](../js/tournament.js) | 比分解析、排名、赛程、签表、球场占用校验、GitHub 同步和交互 |
 | [css/tournament.css](../css/tournament.css) | 记分板及球场选择/冲突弹窗样式，复用网站主题变量 |
 | `_data/courts/<id>.yml`、[_includes/court_mgt.html](../_includes/court_mgt.html)、[2026/mgt/court_1122.md](../2026/mgt/court_1122.md)、[js/court-mgt.js](../js/court-mgt.js)、[css/court-mgt.css](../css/court-mgt.css) | 比赛日球场实时管理与跨项目调度页（展示空闲/占用、开赛用时、赛程待打及裁判派场/录分释放） |
+| [_includes/schedule.html](../_includes/schedule.html) | 通用赛程页面模板（支持完整场地矩阵、球员模糊搜索、场地筛选及只读比分同步） |
 | [_config.yml](../_config.yml) | 比分仓库、分支、路径及构建排除项 |
 | `events/scores/<id>.json` | 原始比赛结果，由首次保存自动创建 |
 | [scripts/test-tournament.js](../scripts/test-tournament.js) | 无第三方依赖的算法回归测试 |
-| [2026/schedule/singles.md](../2026/schedule/singles.md)、[js/schedule.js](../js/schedule.js)、[css/schedule.css](../css/schedule.css) | 已发布的 2026 单打赛程页、球员/场地筛选和只读比分同步 |
-| [scripts/import-schedule.js](../scripts/import-schedule.js)、[_data/schedules/2026-singles.json](../_data/schedules/2026-singles.json)、[_data/schedules/2026-doubles.json](../_data/schedules/2026-doubles.json) | 从 Excel 的 `All Courts` 或标准 `Match List` 导入单打/双打赛程，保留赛事 ID 和组别用于比分匹配 |
+| [2026/schedule/singles.md](../2026/schedule/singles.md)、[2026/schedule/doubles.md](../2026/schedule/doubles.md)、[js/schedule.js](../js/schedule.js)、[css/schedule.css](../css/schedule.css) | 已发布的 2026 单/双打赛程页、球员/场地筛选和只读比分同步 |
+| [scripts/import-schedule.js](../scripts/import-schedule.js)、[_data/schedules/2026-singles.json](../_data/schedules/2026-singles.json)、[_data/schedules/2026-doubles.json](../_data/schedules/2026-doubles.json) | 2026 单打/双打 Excel 赛程导入及公开快照 |
 | [scripts/test-schedule.js](../scripts/test-schedule.js) | 赛程导入、筛选、身份核对和模拟比分读写测试 |
-| [skills/generate_draw/generate_draw.js](../skills/generate_draw/generate_draw.js) | 赛前名单解析、种子分组、直接淘汰赛及 YAML 生成 |
-| [skills/generate_draw/README.md](../skills/generate_draw/README.md) | 抽签工具输入、命令、默认值与限制 |
+| [skills/generate_draw/generate_draw.js](../skills/generate_draw/generate_draw.js)、[skills/generate_draw/README.md](../skills/generate_draw/README.md) | 赛前名单解析、种子分组、直接淘汰赛及 YAML 生成（`generate-draw` skill） |
+| [skills/generate_schedule/generate_schedule.js](../skills/generate_schedule/generate_schedule.js)、[skills/generate_schedule/README.md](../skills/generate_schedule/README.md) | 通用多赛事球场排程草案生成（Excel）、工作表一致性同步、JSON 快照导入校验与页面接入（`generate-court-schedule` skill） |
+| [skills/generate_court_mgt/generate_court_mgt.js](../skills/generate_court_mgt/generate_court_mgt.js)、[skills/generate_court_mgt/README.md](../skills/generate_court_mgt/README.md) | 比赛日球场实时管理配置生成、默认内部管理页创建与关联赛事 `court_mgt` 自动绑定核验（`generate-court-management` skill） |
 | [AGENTS.md](../AGENTS.md)、[workflow.md](../workflow.md) | agent/skill 入口、后续设计开发和更改记录 |
 | [score_board/howto.md](../score_board/howto.md) | 对外的组织者、裁判和观众指南 |
 | [2026/womens_spring.md](../2026/womens_spring.md) | 正式赛事接入实例 |
@@ -278,7 +280,7 @@ tournament_scores:
 - 2026-11-10 按停用 7/8 号场地的新工作簿恢复并发布 [singles.md](../2026/schedule/singles.md)，正式路径为 `/2026/schedule/singles/`。首页场地通知、单打总览、四个分组页及双打页均提供赛程入口；7/8 号场地仍停用，14 号场地从 10:00AM 起可用。
 - 赛程数据从 `make_draw/2026/111115/singles_backup_no_court_7_8.xlsx` 的 `Match List` 导入：99 场小组赛（A级别 24、红宝石 24、蓝宝石 33、女子 18），使用 1–6、9–14 号场地。女子赛程连续使用 3、4 号场地，8:00AM 至 12:30PM。
 - 双打赛程从 `make_draw/2026/111122/doubles_schedule_draft.xlsx` 的 `All Courts` 导入，公开快照为 `2026-doubles.json`：96 场小组赛、13 片场地，不含淘汰赛。当前女子双打 A/C 组使用 Court 5–6，B/D 组使用 Court 3–4；开赛默认场地随快照同步。
-- `node scripts/import-schedule.js <workbook>` 可导入指定工作簿。仅当 `Match List` 具有当前标准表头时优先读取，否则回退到 `All Courts`；双打工作簿名导出 `2026-doubles.json`，其他工作簿导出 `2026-singles.json`。矩阵中的“起可用”和“场地已关闭”提示不作为比赛。导入为每场循环赛生成稳定的 `eventId`、`group`；运行时按赛事、组别和双方完整姓名匹配，不解析中文显示编号，姓名中的种子标记也必须一致。未来淘汰赛赛程同步不在本次范围。
+- 新建通用赛事的赛程安排可使用 `generate-court-schedule` skill 与 `skills/generate_schedule/generate_schedule.js`（支持按球场开放时段、项目场地池和最小休息间隔生成 Excel 草案，在 `All Courts` 人工微调后用 `--sheet all-courts --sync-workbook` 同步派生表并导出任意 `_data/schedules/<id>.json`，同时回填关联赛事 `schedule: "<id>"` 并通过 `{% include schedule.html id="<id>" %}` 挂载赛程页）。`node scripts/import-schedule.js <workbook>` 继续保留用于 2026 单/双打工作簿兼容导入。仅当 `Match List` 具有当前标准表头时优先读取，否则回退到 `All Courts`；矩阵中的“起可用”和“场地已关闭”提示不作为比赛。导入为每场循环赛生成稳定的 `eventId`、`group`（及可选 `theme`）；运行时按赛事、组别和双方完整姓名匹配，不解析中文显示编号，姓名中的种子标记也必须一致。未来淘汰赛赛程同步不在本次范围。
 - 赛程轮次必须与分组页一致：每组按开始时间排序的第 k 个时段，对阵须等于该组 `roundRobin()` 的第 k 轮，编号同为“第k轮”。修改工作簿或分组名单顺序后，`scripts/test-schedule.js` 会逐组检查；不得只改轮次文字而不调换对阵。
 - 赛程页读取与分组记分板相同的四个赛事比分文件，沿用 `tournament_scores` 仓库、分支和路径，不新增比分副本或写入入口。当前代码开发分支不改变比分存储分支。
 - `window.ACTCTournamentScores` 仅公开 `pairKey`、`result`、`loadScores`、`cellText`，赛程复用现有读取、校验与比分方向规则，不公开写入方法。
@@ -290,7 +292,7 @@ tournament_scores:
 
 ### 8.4 球场管理与跨项目占用同步
 
-- 配置文件 `_data/courts/<id>.yml`（如 `2026-1122.yml`）定义当日可用球场列表（如 `1–6, 9–15` 及开放时段说明）、可选 `schedule` 及当日关联的 `events` 列表；页面通过 `{% include court_mgt.html id="2026-1122" %}` 挂载（如内部管理页 [court_1122.md](../2026/mgt/court_1122.md)，设置 `noindex, nofollow`，不在公开赛事页放入口链接，页内提供返回赛事页、赛程及各项目页快捷按钮）。
+- 配置文件 `_data/courts/<id>.yml`（如 `2026-1122.yml`）定义当日可用球场列表（如 `1–6, 9–15` 及开放时段说明）、可选 `schedule` 及当日关联的 `events` 列表；页面通过 `{% include court_mgt.html id="2026-1122" %}` 挂载（如内部管理页 [court_1122.md](../2026/mgt/court_1122.md)，默认设置 `robots: noindex, nofollow`，不在公开赛事页放入口链接，页内提供返回赛事页、赛程及各项目页快捷按钮）。新比赛日可使用 `generate-court-management` skill 与 `skills/generate_court_mgt/generate_court_mgt.js` 自动生成配置、内部管理页，并为同日关联赛事 YAML 写入 `court_mgt: "<id>"` 及执行球场覆盖核验。
 - **单数据源设计**：不新增独立的远程球场锁文件，直接复用并聚合各关联项目的 `events/scores/<id>.json`。进行中记录 `{ p, live: true, c: "<court>", t }` 表示占用对应球场（`normalizeCourtId()` 将 `03`、`3号场`、`Court 3` 等统一规范为 `"3"`）；裁判录入比分（正常完赛、RET、W/O）或点击“取消进行中（释放球场）”时，同一 GitHub API 提交原子覆盖或删除该键，对应球场自动释放；若小组成绩修改导致淘汰赛对阵人员变化，`collectEventLiveMatches()` 依据 `compute()` 自动忽略失效的旧 `live` 记录，避免残留锁死球场。
 - **跨项目冲突拦截**：配置了 `court_mgt` 的项目（2026 双打四个项目均设为 `court_mgt: "2026-1122"`），裁判点“开赛 / 改场地”时弹窗实时拉取同日全部关联项目比分，展示固定球场按钮网格（标注 `空闲`、`空闲 · 原赛程`、`当前球场` 或 `占用 · <项目简称>`），且必须选择空闲球场：
   - 点击任何已占用球场按钮会弹出警告框（写明占用该项目、小组轮次或淘汰赛轮次及双方球员）并拒绝选中该球场；
@@ -349,8 +351,10 @@ tournament_scores:
 ```powershell
 node --check js/tournament.js
 node scripts/test-tournament.js
-node --test scripts\test-schedule.js
+node --test scripts/test-schedule.js
 node --test skills/generate_draw/generate_draw.test.js
+node --test skills/generate_schedule/generate_schedule.test.js
+node --test skills/generate_court_mgt/generate_court_mgt.test.js
 git diff --check
 ```
 
@@ -402,6 +406,7 @@ git diff --check
 | 2026-11-16：小组赛进行中及默认场地 | 小组 Match 视图可开赛、改场地、取消，Table 格子同步浅橙色；新增顶层 `schedule` 配置及 `scheduleCourts()`，`event.html` 嵌入赛程数据，以赛程场地作为默认场地，改场地不回写赛程；2026 四个单打项目已关联 `2026-singles` |
 | 2026-11-18：双打赛程同步修复 | 保留女双 A/C 与 B/D 的人工场地对调，同步工作簿矩阵、`Match List`、组分配与公开双打快照；导入器支持双打项目 ID、旧表头回退、场地提示忽略和按输入选择输出快照；23 项赛程测试及记分板回归通过 |
 | 2026-11-21：球场管理与占用同步 | 新增 `_data/courts/2026-1122.yml`、`court_mgt.html`、`2026/mgt/court_1122.md` 及 `js/court-mgt.js`；4 个双打项目接入 `court_mgt: "2026-1122"`，开赛必选空闲球场，跨项目拦截已占用球场并弹窗警告，录比分原子释放球场；算法与赛程集成测试（25 项）及隔离浏览器模拟流程通过，未验证真实 API 写入或 Jekyll 构建 |
+| 2026-11-22：赛程与球场管理 Skills 及通用工具 | 新增 `generate-court-schedule`（`skills/generate_schedule` + `_includes/schedule.html`）与 `generate-court-management`（`skills/generate_court_mgt`）两个独立 Skill 及配套 CLI/测试；补齐 `generate-tennis-scoreboard` 与 `demo.yml` 的 `court_mgt` 说明，同步 `AGENTS.md` 与维护指令，未改动任何正在比赛的 2026 正式赛事文件 |
 
 后续每次修改时：
 

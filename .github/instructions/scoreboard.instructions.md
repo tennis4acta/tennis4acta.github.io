@@ -1,6 +1,6 @@
 ---
 description: "维护实时记分板、赛事配置和使用文档时，同步更新统一设计与使用记录。"
-applyTo: "js/tournament.js,css/tournament.css,_includes/event.html,_data/events/**,events/**,score_board/**,ai_tools/scoreboard.md,scripts/test-tournament.js,_config.yml,.github/skills/generate-tennis-scoreboard/**,skills/generate_draw/**,.github/skills/generate-draw/**,workflow.md,AGENTS.md"
+applyTo: "js/tournament.js,js/schedule.js,js/court-mgt.js,css/tournament.css,css/schedule.css,css/court-mgt.css,_includes/event.html,_includes/schedule.html,_includes/court_mgt.html,_data/events/**,_data/schedules/**,_data/courts/**,events/**,score_board/**,ai_tools/scoreboard.md,scripts/import-schedule.js,scripts/test-schedule.js,scripts/test-tournament.js,_config.yml,.github/skills/generate-tennis-scoreboard/**,.github/skills/generate-draw/**,.github/skills/generate-court-schedule/**,.github/skills/generate-court-management/**,skills/generate_draw/**,skills/generate_schedule/**,skills/generate_court_mgt/**,workflow.md,AGENTS.md"
 ---
 
 # 记分板文档同步

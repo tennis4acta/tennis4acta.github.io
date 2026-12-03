@@ -703,3 +703,41 @@
 - 算法与集成测试：`node --check js/tournament.js`、`node --check js/court-mgt.js`、`node scripts/test-tournament.js`、`node --test scripts/test-schedule.js`（25 项全部通过，含新增配置对齐测试及模拟 API 下小组赛/淘汰赛派场、跨项目球场占用拦截、录比分释放球场回归）、`node --test skills/generate_draw/generate_draw.test.js`（15 项通过）、YAML 解析（`_data/courts/2026-1122.yml` 与 4 份双打配置）及 `git diff --check` 均通过。
 - 隔离浏览器验证（生产 JS/CSS + 本地内存模拟 API，不连接真实 GitHub 或使用真实令牌，验证后已停止预览服务）：确认 13 片球场渲染、男B双开赛占用 6 号场、女双点选已占用的 6 号场弹出 `⚠️ 球场已被占用` 警告且无法选中、改选 3 号场开赛、管理页显示双场占用详情、点 `录入比分（释放）` 录入 `5-3` 后 6 号场立即释放为空闲并推进赛程待打提示，以及 1440px / 375px 浅色与深色模式无横向溢出。
 - 未运行本地 Jekyll 构建，未对真实 GitHub API 写入比分或测试多设备真实网络并发冲突，未提交或推送 Git。
+
+## 2026-11-22：补齐球场赛程安排与球场实时管理 Skills 及通用工具
+
+### 需求与设计决定
+
+- 盘点已实现的四大赛事核心模块（1. 比赛项目分组抽签、2. 比分实时更新、3. 球场赛程安排、4. 球场实时管理）及赛前报名/候补等配套模块的数据契约，确认模块 3、4 此前尚未建立独立 Skill。
+- 按用户确认的边界与默认约定补齐独立工具与 Skill，且在双打比赛日当天**绝不触碰任何正在比赛的 2026 正式赛事配置、页面、赛程快照或比分文件**：
+  1. **`generate-court-schedule`（全流程工具）**：提供通用排程与导入校验 CLI，支持由赛事 YAML + 球场开放时段 + 最小休息间隔自动生成 4 表 Excel 草案（`All Courts`、`Match List`、`Group Assignments`、`Notes`；当球场数少于单轮场数时支持显式 `split_rounds: true`），支持任意球场编号与简称映射导入 `_data/schedules/<id>.json`（自动检测 `All Courts` 与 `Match List` 差异，支持 `--sheet all-courts --sync-workbook` 同步工作簿），强校验 `roundRobin()` 轮次对齐与全员姓名一致，并提供共享模板 `_includes/schedule.html` 及赛事 `schedule` 字段回填。
+  2. **`generate-court-management`**：提供 `_data/courts/<id>.yml` 配置与管理页生成及校验 CLI，默认创建内部管理页（`robots: noindex, nofollow` + `wide: true`，不加公开入口）并自动为同日关联赛事 YAML 写入顶层 `court_mgt: "<id>"`（保留注释与原有配置格式不变），同时核验赛程球场覆盖与 `normalizeCourtMgt` 兼容性。
+
+### 实施
+
+- 新增共享模板 [_includes/schedule.html](_includes/schedule.html)。
+- 新增赛程工具与测试：[generate_schedule.js](skills/generate_schedule/generate_schedule.js)、[generate_schedule.test.js](skills/generate_schedule/generate_schedule.test.js)、[README.md](skills/generate_schedule/README.md) 及 Skill [.github/skills/generate-court-schedule/SKILL.md](.github/skills/generate-court-schedule/SKILL.md)。
+- 新增球场管理工具与测试：[generate_court_mgt.js](skills/generate_court_mgt/generate_court_mgt.js)、[generate_court_mgt.test.js](skills/generate_court_mgt/generate_court_mgt.test.js)、[README.md](skills/generate_court_mgt/README.md) 及 Skill [.github/skills/generate-court-management/SKILL.md](.github/skills/generate-court-management/SKILL.md)。
+- 同步更新 [.github/skills/generate-tennis-scoreboard/SKILL.md](.github/skills/generate-tennis-scoreboard/SKILL.md)、[_data/events/demo.yml](_data/events/demo.yml)、[AGENTS.md](AGENTS.md)、[.github/instructions/scoreboard.instructions.md](.github/instructions/scoreboard.instructions.md) 与 [ai_tools/scoreboard.md](ai_tools/scoreboard.md)。
+
+### 验证与未验证事项
+
+- 单元测试与生产回归：`node --test skills/generate_schedule/generate_schedule.test.js`（6 项通过，含全流程草案生成、手动改表差异检测与 `--sync-workbook`、`split_rounds`、轮次错位拦截，以及对已发布 `2026-singles` / `2026-doubles` 快照的只读核验）、`node --test skills/generate_court_mgt/generate_court_mgt.test.js`（3 项通过，含默认 `noindex` 页面生成、事件绑定保留注释、生产 `normalizeCourtMgt` 解析及对 `2026-1122` 的只读核验）、`node --test skills/generate_draw/generate_draw.test.js`（15 项通过）、`node --test scripts/test-schedule.js`（25 项通过）、`node scripts/test-tournament.js` 通过。
+- 文档与补丁检查：5 份 Skill / 指令 YAML frontmatter、`demo.yml` 解析、64 个本地相对链接校验及 `git diff --check` 均通过；确认 `git status` 未改动任何 2026 正式赛事或比分文件。
+- 未运行本地 Jekyll 构建（`_includes/schedule.html` 的 Liquid 模板未经实际 Jekyll 渲染验证），未调用 GitHub API，未提交或推送 Git。
+
+## 2026-11-22：构建可独立发布的通用网球赛事 Skill 仓库（`tennis-tournament-skills`）
+
+### 需求与设计决定
+
+- 按用户选择的“公开/团队分享（独立 GitHub 仓库）”方案，在本地同级目录 `E:\xin\github\tennis-tournament-skills` 构建自包含单一 Skill 包 `skills/tennis-tournament`（兼容 `npx skills add <owner>/<repo>` 与 `plugin.json` 插件清单），一次安装覆盖分组抽签、实时记分板、球场赛程安排、球场实时管理全部 4 大功能。
+- 针对跨仓库通用复用的四项解耦处理：
+  1. 新增零第三方依赖的 `scripts/bootstrap_site.js`，一键将 `_includes/{event,schedule,court_mgt}.html`、`js/{tournament,schedule,court-mgt}.js`、`css/{tournament,schedule,court-mgt}.css` 安装到任意目标 Jekyll 仓库并补齐 `_config.yml` 的 `tournament_scores` 配置（已有本地定制文件默认保留）。
+  2. `event.html` 统一改用 `relative_url` 兼容带子路径 `baseurl` 的 GitHub Project Pages；`tournament.css` 与 `schedule.css` 顶部加入 `:where(:root)` 零特异性明暗主题变量与基础 `.btn` / `.table-scroll` 兜底样式，脱离本站 `actc.css` 仍正常显示，在有自有主题的网站上不抢优先级。
+  3. `generate_draw.js`、`generate_schedule.js`、`generate_court_mgt.js` 全部支持 `--workspace <dir>`，并通过 `scripts/lib/deps.js` 按 Skill 自身目录、父仓库或目标项目自动解析 `exceljs` 与 `js-yaml`。
+  4. 采用渐进披露结构：主入口 `SKILL.md` 路由至 `references/01-draw.md` ～ `04-court-management.md` 四份分阶段规范。
+
+### 验证与未验证事项
+
+- 在 `E:\xin\github\tennis-tournament-skills` 执行 `npm install` 与 `npm test`（`tests/run-all.test.js` 4 大组测试全部通过）：校验 `plugin.json`、`SKILL.md` frontmatter、CSS 零特异性兜底、文档相对链接，并在全新空白临时 Jekyll 目录完成 **0→1 端到端闭环验证**（`bootstrap_site` → 双项目抽签 → Excel 草案生成与 `--sync-workbook` 导入绑定 → 球场管理生成与核验 → 模拟 GitHub API 跨项目球场占用拦截、录比分原子释放球场、赛程完赛比分同步及小组完赛后淘汰赛半决赛自动进入可派场队列）。
+- 本地已初始化 `git init -b main`；按用户确认的停止位置，尚未创建或推送远端 GitHub 仓库，也未实际运行 `npx skills add` 联网安装或真实 Jekyll 渲染验证。
